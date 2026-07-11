@@ -1,0 +1,8 @@
+{
+  "name": "Clothing POS & E-Commerce System",
+  "description": "Full Stack Clothing POS and E-Commerce System featuring online shop, warehouse management, and multi-role dashboards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
