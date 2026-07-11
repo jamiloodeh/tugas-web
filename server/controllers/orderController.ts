@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { prisma } from '../config/db';
 import { AuthRequest } from '../interfaces/auth.interface';
+import { logger } from '../config/logger';
 
 export const getOrders = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
@@ -20,7 +21,7 @@ export const getOrders = async (req: AuthRequest, res: Response): Promise<void> 
     });
     res.status(200).json({ success: true, data: orders });
   } catch (error) {
-    console.error('Get orders error:', error);
+    logger.error({ error }, 'Get orders error');
     res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
@@ -37,7 +38,7 @@ export const updateOrderStatus = async (req: Request, res: Response): Promise<vo
 
     res.status(200).json({ success: true, data: order, message: 'Order status updated' });
   } catch (error) {
-    console.error('Update order status error:', error);
+    logger.error({ error }, 'Update order status error');
     res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
@@ -83,7 +84,7 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
 
     res.status(201).json({ success: true, data: order, message: 'Order created successfully' });
   } catch (error) {
-    console.error('Create order error:', error);
+    logger.error({ error }, 'Create order error');
     res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };

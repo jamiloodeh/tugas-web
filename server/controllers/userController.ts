@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { prisma } from '../config/db';
+import { logger } from '../config/logger';
 
 export const getUsers = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -16,7 +17,7 @@ export const getUsers = async (req: Request, res: Response): Promise<void> => {
     });
     res.status(200).json({ success: true, data: users });
   } catch (error) {
-    console.error('Get users error:', error);
+    logger.error({ error }, 'Get users error');
     res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
@@ -34,7 +35,7 @@ export const updateUserRole = async (req: Request, res: Response): Promise<void>
 
     res.status(200).json({ success: true, data: user, message: 'User role updated' });
   } catch (error) {
-    console.error('Update user role error:', error);
+    logger.error({ error }, 'Update user role error');
     res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };

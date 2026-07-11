@@ -16,6 +16,7 @@ export default function CategoriesPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
 
   useEffect(() => {
     fetchCategories();
@@ -34,27 +35,59 @@ export default function CategoriesPage() {
     }
   };
 
-  const handleCreateCategory = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCategoryName) return;
     
     try {
       const slug = newCategoryName.toLowerCase().replace(/[\s_]+/g, '-').replace(/[^\w-]+/g, '');
-      const response = await api.post('/categories', { name: newCategoryName, slug });
       
-      if (response.data.success) {
-        setCategories([...categories, response.data.data]);
-        setNewCategoryName('');
-        setIsModalOpen(false);
+      if (editingCategory) {
+        const response = await api.put(`/categories/${editingCategory.id}`, { name: newCategoryName, slug });
+        if (response.data.success) {
+          setCategories(categories.map(c => c.id === editingCategory.id ? response.data.data : c));
+          setNewCategoryName('');
+          setEditingCategory(null);
+          setIsModalOpen(false);
+        }
+      } else {
+        const response = await api.post('/categories', { name: newCategoryName, slug });
+        if (response.data.success) {
+          setCategories([...categories, response.data.data]);
+          setNewCategoryName('');
+          setIsModalOpen(false);
+        }
       }
-    } catch (error) {
-      console.error('Failed to create category', error);
+    } catch (error: any) {
+      console.error('Failed to save category', error);
+      alert(error.response?.data?.message || 'Failed to save category');
     }
   };
 
+  const startEdit = (category: Category) => {
+    setEditingCategory(category);
+    setNewCategoryName(category.name);
+    setIsModalOpen(true);
+  };
+
+  const startAdd = () => {
+    setEditingCategory(null);
+    setNewCategoryName('');
+    setIsModalOpen(true);
+  };
+
   const handleDelete = async (id: string) => {
-    // Delete endpoint is not yet implemented on the server
-    alert('Delete category not implemented yet');
+    if (!window.confirm('Are you sure you want to delete this category?')) return;
+    
+    try {
+      const response = await api.delete(`/categories/${id}`);
+      if (response.data.success) {
+        setCategories(categories.filter(c => c.id !== id));
+      }
+    } catch (error: any) {
+      console.error('Failed to delete category', error);
+      alert(error.response?.data?.message || 'Failed to delete category');
+    }
   };
 
   const filteredCategories = categories.filter(c => 
@@ -68,7 +101,7 @@ export default function CategoriesPage() {
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Categories</h1>
           <p className="text-sm text-slate-500 mt-1">Manage product categories for your store.</p>
         </div>
-        <Button className="gap-2" onClick={() => setIsModalOpen(true)}>
+        <Button className="gap-2" onClick={startAdd}>
           <Plus className="w-4 h-4" />
           Add Category
         </Button>
@@ -116,7 +149,7 @@ export default function CategoriesPage() {
                     <td className="px-6 py-4 text-slate-600">{category.slug}</td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-2">
-                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-slate-600">
+                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-slate-600" onClick={() => startEdit(category)}>
                           <Edit className="w-4 h-4" />
                         </Button>
                         <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50" onClick={() => handleDelete(category.id)}>
@@ -136,9 +169,11 @@ export default function CategoriesPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
           <div className="bg-white rounded-xl shadow-lg w-full max-w-md overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-200">
-              <h3 className="text-lg font-bold text-slate-900">Add New Category</h3>
+              <h3 className="text-lg font-bold text-slate-900">
+                {editingCategory ? 'Edit Category' : 'Add New Category'}
+              </h3>
             </div>
-            <form onSubmit={handleCreateCategory} className="p-6">
+            <form onSubmit={handleSubmit} className="p-6">
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">Category Name</label>
@@ -152,7 +187,9 @@ export default function CategoriesPage() {
               </div>
               <div className="mt-6 flex justify-end gap-3">
                 <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>Cancel</Button>
-                <Button type="submit">Create Category</Button>
+                <Button type="submit">
+                  {editingCategory ? 'Save Changes' : 'Create Category'}
+                </Button>
               </div>
             </form>
           </div>
@@ -161,3 +198,4 @@ export default function CategoriesPage() {
     </div>
   );
 }
+

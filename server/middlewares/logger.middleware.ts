@@ -1,19 +1,43 @@
-import { Request, Response, NextFunction } from 'express';
+import { Response, NextFunction } from 'express';
+import { logger } from '../config/logger';
+import { env } from '../config/env';
+import { ExtendedRequest } from './correlation.middleware';
 
-export const requestLogger = (req: Request, res: Response, next: NextFunction): void => {
+export const requestLogger = (req: ExtendedRequest, res: Response, next: NextFunction): void => {
+  if (!env.ENABLE_REQUEST_LOGGING) {
+    return next();
+  }
+
   const start = Date.now();
-  
+  const { method, originalUrl, ip } = req;
+  const userAgent = req.get('user-agent') || 'unknown';
+  const requestId = req.id;
+
   res.on('finish', () => {
     const duration = Date.now() - start;
-    const log = `[${new Date().toISOString()}] ${req.method} ${req.originalUrl} ${res.statusCode} - ${duration}ms`;
-    if (res.statusCode >= 500) {
-      console.error(log);
-    } else if (res.statusCode >= 400) {
-      console.warn(log);
+    const statusCode = res.statusCode;
+
+    const logData = {
+      requestId,
+      method,
+      url: originalUrl,
+      status: statusCode,
+      duration: `${duration}ms`,
+      ip,
+      userAgent,
+    };
+
+    const message = `[${requestId}] ${method} ${originalUrl} ${statusCode} - ${duration}ms`;
+
+
+    if (statusCode >= 500) {
+      logger.error(logData, message);
+    } else if (statusCode >= 400) {
+      logger.warn(logData, message);
     } else {
-      console.log(log);
+      logger.info(logData, message);
     }
   });
-  
+
   next();
 };

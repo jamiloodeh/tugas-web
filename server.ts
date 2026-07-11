@@ -1,7 +1,6 @@
 import express from 'express';
 import path from 'path';
-import cors from 'cors';
-import helmet from 'helmet';
+import compression from 'compression';
 import { createServer as createViteServer } from 'vite';
 
 import authRoutes from './server/routes/authRoutes';
@@ -11,18 +10,39 @@ import orderRoutes from './server/routes/orderRoutes';
 import userRoutes from './server/routes/userRoutes';
 import { errorHandler } from './server/middlewares/error.middleware';
 import { requestLogger } from './server/middlewares/logger.middleware';
+import { correlationIdMiddleware } from './server/middlewares/correlation.middleware';
+import { corsMiddleware } from './server/config/cors';
+import { securityMiddleware } from './server/config/security';
+import { env } from './server/config/env';
+import { logger } from './server/config/logger';
 
-async function startServer() {
+export async function createExpressApp() {
   const app = express();
-  const PORT = 3000;
 
-  // Global Middlewares
-  app.use(cors());
-  app.use(express.json());
-  app.use(express.urlencoded({ extended: true }));
+  // Enable trust proxy (trust first hop) for correct IP identification behind proxies
+  app.set('trust proxy', 1);
+
+  // 1. Traceability: Correlation ID (Must run first so logs have correlation ID)
+  app.use(correlationIdMiddleware);
+
+  // 2. Logging: Request logger
   app.use(requestLogger);
-  // Helmet configuration for Security (disable CSP during dev so Vite HMR/styles work correctly)
-  app.use(helmet({ contentSecurityPolicy: process.env.NODE_ENV === 'production' }));
+
+  // 3. Security: CORS & Helmet
+  app.use(corsMiddleware);
+  app.use(securityMiddleware);
+
+  // 4. Performance: Response Compression
+  app.use(compression());
+
+  // 5. Parsers: Configurable JSON & URL-encoded limits
+  app.use(express.json({ limit: env.BODY_LIMIT }));
+  app.use(express.urlencoded({ extended: true, limit: env.BODY_LIMIT }));
+
+  // Health Check Endpoint (Registered before generic API fallbacks)
+  app.get('/api/health', (req, res) => {
+    res.json({ status: 'ok', message: 'API is running' });
+  });
 
   // API Routes
   app.use('/api/auth', authRoutes);
@@ -31,22 +51,22 @@ async function startServer() {
   app.use('/api/orders', orderRoutes);
   app.use('/api/users', userRoutes);
 
+  // API 404 Handler (Any unmatched API request receives clean JSON response)
+  app.all('/api/*', (req, res) => {
+    res.status(404).json({ success: false, message: 'Route not found' });
+  });
+
   // Global Error Handler for API
   app.use(errorHandler);
 
-  // Health Check Endpoint
-  app.get('/api/health', (req, res) => {
-    res.json({ status: 'ok', message: 'API is running' });
-  });
-
   // Vite middleware for development
-  if (process.env.NODE_ENV !== 'production') {
+  if (env.NODE_ENV === 'development') {
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
     });
     app.use(vite.middlewares);
-  } else {
+  } else if (env.NODE_ENV === 'production') {
     // Serve static files in production
     const distPath = path.join(process.cwd(), 'dist');
     app.use(express.static(distPath));
@@ -55,9 +75,19 @@ async function startServer() {
     });
   }
 
+  return app;
+}
+
+async function startServer() {
+  const app = await createExpressApp();
+  const PORT = env.PORT;
+
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Server running on http://0.0.0.0:${PORT}`);
+    logger.info(`Server running on http://0.0.0.0:${PORT}`);
   });
 }
 
-startServer();
+if (env.NODE_ENV !== 'test') {
+  startServer();
+}
+

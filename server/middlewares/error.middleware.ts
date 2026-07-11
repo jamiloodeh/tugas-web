@@ -3,6 +3,8 @@ import { AppError } from '../utils/error.util';
 import { ZodError } from 'zod';
 import { Prisma } from '@prisma/client';
 import jwt from 'jsonwebtoken';
+import { env } from '../config/env';
+import { logger } from '../config/logger';
 
 export const errorHandler = (
   err: Error | AppError,
@@ -38,7 +40,7 @@ export const errorHandler = (
     message = 'Invalid token';
   } else {
     // Log unexpected errors
-    console.error('Unhandled Error:', err);
+    logger.error({ err }, 'Unhandled Error');
   }
 
   const response: Record<string, unknown> = {
@@ -50,7 +52,7 @@ export const errorHandler = (
     response.errors = errors;
   }
   
-  if (process.env.NODE_ENV !== 'production' && !(err instanceof AppError)) {
+  if (env.NODE_ENV !== 'production' && !(err instanceof AppError)) {
     response.stack = (err as Error).stack;
   }
 
