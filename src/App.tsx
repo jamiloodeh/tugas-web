@@ -18,10 +18,17 @@ import CategoriesPage from './features/dashboard/categories/CategoriesPage';
 import PosPage from './features/dashboard/pos/PosPage';
 import OrdersPage from './features/dashboard/orders/OrdersPage';
 import UsersPage from './features/dashboard/users/UsersPage';
+import PaymentsPage from './features/dashboard/payments/PaymentsPage';
+import ProfilePage from './features/profile/ProfilePage';
+import CheckoutPage from './features/shop/CheckoutPage';
+import SuccessPage from './features/shop/SuccessPage';
+
+import ToastContainer from './components/ui/ToastContainer';
 
 export default function App() {
   return (
     <BrowserRouter>
+      <ToastContainer />
       <Routes>
         {/* Public / Customer Routes */}
         <Route path="/" element={<MainLayout />}>
@@ -29,8 +36,11 @@ export default function App() {
           <Route path="products" element={<ShopProductsPage />} />
           <Route path="products/:slug" element={<ProductDetailPage />} />
           <Route path="cart" element={<CartPage />} />
+          <Route path="checkout" element={<CheckoutPage />} />
+          <Route path="checkout/success" element={<SuccessPage />} />
           <Route path="login" element={<LoginPage />} />
           <Route path="register" element={<RegisterPage />} />
+          <Route path="profile" element={<ProfilePage />} />
           {/* Add other public routes here */}
         </Route>
 
@@ -41,6 +51,7 @@ export default function App() {
           <Route path="products" element={<ProductsPage />} />
           <Route path="categories" element={<CategoriesPage />} />
           <Route path="orders" element={<OrdersPage />} />
+          <Route path="payments" element={<PaymentsPage />} />
           <Route path="users" element={<UsersPage />} />
           {/* Add other dashboard routes here */}
         </Route>

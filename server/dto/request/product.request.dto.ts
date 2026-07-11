@@ -9,6 +9,8 @@ export interface SearchProductRequestDto {
   limit?: string;
   search?: string;
   categoryId?: string;
+  status?: string;
+  stock?: string;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
 }

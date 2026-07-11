@@ -8,6 +8,12 @@ import productRoutes from './server/routes/productRoutes';
 import categoryRoutes from './server/routes/categoryRoutes';
 import orderRoutes from './server/routes/orderRoutes';
 import userRoutes from './server/routes/userRoutes';
+import profileRoutes from './server/routes/profileRoutes';
+import cartRoutes from './server/routes/cartRoutes';
+import checkoutRoutes from './server/routes/checkoutRoutes';
+import paymentRoutes from './server/routes/paymentRoutes';
+import { getShippingMethods, getVouchers } from './server/controllers/checkoutController';
+import { authenticate } from './server/middlewares/auth.middleware';
 import { errorHandler } from './server/middlewares/error.middleware';
 import { requestLogger } from './server/middlewares/logger.middleware';
 import { correlationIdMiddleware } from './server/middlewares/correlation.middleware';
@@ -45,11 +51,18 @@ export async function createExpressApp() {
   });
 
   // API Routes
+  app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
   app.use('/api/auth', authRoutes);
   app.use('/api/products', productRoutes);
   app.use('/api/categories', categoryRoutes);
   app.use('/api/orders', orderRoutes);
   app.use('/api/users', userRoutes);
+  app.use('/api/profile', profileRoutes);
+  app.use('/api/cart', cartRoutes);
+  app.use('/api/checkout', checkoutRoutes);
+  app.use('/api/payments', paymentRoutes);
+  app.get('/api/shipping', authenticate, getShippingMethods);
+  app.get('/api/vouchers', authenticate, getVouchers);
 
   // API 404 Handler (Any unmatched API request receives clean JSON response)
   app.all('/api/*', (req, res) => {

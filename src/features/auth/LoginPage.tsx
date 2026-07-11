@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuthStore } from '../../store/useAuthStore';
+import { useCartStore } from '../../store/useCartStore';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import api from '../../lib/axios';
@@ -25,6 +26,9 @@ export default function LoginPage() {
       if (response.data.success) {
         const { user, token } = response.data.data;
         login(user, token);
+        
+        // Synchronize guest cart items into database
+        await useCartStore.getState().syncLocalCart();
         
         // Redirect based on role
         if (['OWNER', 'ADMIN', 'STAFF', 'CASHIER'].includes(user.role)) {

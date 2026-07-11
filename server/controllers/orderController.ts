@@ -1,91 +1,112 @@
-import { Request, Response } from 'express';
-import { prisma } from '../config/db';
+import { Response, NextFunction } from 'express';
 import { AuthRequest } from '../interfaces/auth.interface';
-import { logger } from '../config/logger';
+import { orderService } from '../services/order.service';
+import { sendOK, sendCreated } from '../utils/response.util';
+import { AppError } from '../utils/error.util';
 
-export const getOrders = async (req: AuthRequest, res: Response): Promise<void> => {
+export const getOrders = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const userId = req.user?.id;
+    const role = req.user?.role;
+
+    if (!userId || !role) {
+      throw new AppError('Authentication required', 401);
+    }
+
+    const { orders, pagination } = await orderService.getOrders(userId, role, req.query);
+    sendOK(res, 'Orders retrieved successfully', orders, pagination);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getOrderById = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const userId = req.user?.id;
+    const role = req.user?.role;
+    const { id } = req.params;
+
+    if (!userId || !role) {
+      throw new AppError('Authentication required', 401);
+    }
+
+    const order = await orderService.getOrderById(id, userId, role);
+    sendOK(res, 'Order details retrieved successfully', order);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateOrderStatus = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
   try {
     const role = req.user?.role;
-    const userId = req.user?.id;
-
-    // Customers only see their own orders. Staff/Admin see all.
-    const whereClause = role === 'CUSTOMER' ? { userId } : {};
-
-    const orders = await prisma.order.findMany({
-      where: whereClause,
-      include: {
-        user: { select: { name: true, email: true } },
-        items: { include: { product: true } }
-      },
-      orderBy: { createdAt: 'desc' }
-    });
-    res.status(200).json({ success: true, data: orders });
-  } catch (error) {
-    logger.error({ error }, 'Get orders error');
-    res.status(500).json({ success: false, message: 'Internal server error' });
-  }
-};
-
-export const updateOrderStatus = async (req: Request, res: Response): Promise<void> => {
-  try {
     const { id } = req.params;
-    const { status } = req.body;
+    const { status, note } = req.body;
 
-    const order = await prisma.order.update({
-      where: { id },
-      data: { status }
-    });
+    // Security RBAC: Only OWNER, ADMIN, or STAFF can update order status
+    if (role !== 'OWNER' && role !== 'ADMIN' && role !== 'STAFF') {
+      throw new AppError('Forbidden: Only administrative users can update order status', 403);
+    }
 
-    res.status(200).json({ success: true, data: order, message: 'Order status updated' });
+    const order = await orderService.updateOrderStatus(id, status, note);
+    sendOK(res, `Order status successfully updated to ${status}`, order);
   } catch (error) {
-    logger.error({ error }, 'Update order status error');
-    res.status(500).json({ success: false, message: 'Internal server error' });
+    next(error);
   }
 };
 
-export const createOrder = async (req: AuthRequest, res: Response): Promise<void> => {
+export const cancelOrder = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
   try {
-    const { items, totalAmount, paymentMethod, orderType } = req.body;
     const userId = req.user?.id;
+    const role = req.user?.role;
+    const { id } = req.params;
+    const { note } = req.body;
 
-    if (!userId) {
-      res.status(401).json({ success: false, message: 'Unauthorized' });
-      return;
+    if (!userId || !role) {
+      throw new AppError('Authentication required', 401);
     }
 
-    const order = await prisma.order.create({
-      data: {
-        userId,
-        totalAmount,
-        paymentMethod,
-        orderType: orderType || 'ONLINE',
-        status: orderType === 'POS' ? 'COMPLETED' : 'PENDING',
-        paymentStatus: orderType === 'POS' ? 'PAID' : 'UNPAID',
-        items: {
-          create: items.map((item: any) => ({
-            productId: item.productId,
-            quantity: item.quantity,
-            price: item.price
-          }))
-        }
-      },
-      include: {
-        items: true
-      }
-    });
+    // If customer, we restrict cancellation within service. If admin/staff/owner, no user-specific ownership restriction.
+    const restrictToUserId = role === 'CUSTOMER' ? userId : undefined;
 
-    // Reduce stock
-    for (const item of items) {
-      await prisma.product.update({
-        where: { id: item.productId },
-        data: { stock: { decrement: item.quantity } }
-      });
-    }
-
-    res.status(201).json({ success: true, data: order, message: 'Order created successfully' });
+    const order = await orderService.cancelOrder(id, restrictToUserId, note || 'Order cancelled.');
+    sendOK(res, 'Order cancelled successfully', order);
   } catch (error) {
-    logger.error({ error }, 'Create order error');
-    res.status(500).json({ success: false, message: 'Internal server error' });
+    next(error);
   }
 };
 
+export const getCustomerOrders = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      throw new AppError('Authentication required', 401);
+    }
+
+    // Force CUSTOMER role for this specific customer history query
+    const { orders, pagination } = await orderService.getOrders(userId, 'CUSTOMER', req.query);
+    sendOK(res, 'Customer orders retrieved successfully', orders, pagination);
+  } catch (error) {
+    next(error);
+  }
+};

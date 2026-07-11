@@ -11,6 +11,22 @@ export const getProducts = async (req: Request, res: Response, next: NextFunctio
   }
 };
 
+export const getProductById = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+    let data;
+    if (isUuid) {
+      data = await productService.getProductById(id);
+    } else {
+      data = await productService.getProductBySlug(id);
+    }
+    sendOK(res, 'Product retrieved successfully', data);
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const getProductBySlug = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const { slug } = req.params;
@@ -30,6 +46,16 @@ export const createProduct = async (req: Request, res: Response, next: NextFunct
   }
 };
 
+export const updateProduct = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const data = await productService.updateProduct(id, req.body);
+    sendOK(res, 'Product updated successfully', data);
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const deleteProduct = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const { id } = req.params;
@@ -39,3 +65,4 @@ export const deleteProduct = async (req: Request, res: Response, next: NextFunct
     next(error);
   }
 };
+

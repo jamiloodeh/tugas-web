@@ -8,7 +8,8 @@ import {
   LogOut,
   Menu,
   ClipboardList,
-  Tags
+  Tags,
+  CreditCard
 } from 'lucide-react';
 import { useAuthStore } from '../../store/useAuthStore';
 import { Button } from '../ui/Button';
@@ -30,6 +31,7 @@ export default function DashboardLayout() {
     { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
     { name: 'POS', path: '/dashboard/pos', icon: ShoppingCart },
     { name: 'Orders', path: '/dashboard/orders', icon: ClipboardList },
+    { name: 'Payments', path: '/dashboard/payments', icon: CreditCard },
     { name: 'Products', path: '/dashboard/products', icon: Package },
     { name: 'Categories', path: '/dashboard/categories', icon: Tags },
     { name: 'Users', path: '/dashboard/users', icon: Users, role: ['OWNER', 'ADMIN'] },

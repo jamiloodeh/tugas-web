@@ -4,6 +4,9 @@ export interface ProductResponseDto {
   slug: string;
   description: string;
   price: number;
+  discountPrice: number | null;
+  weight: number | null;
+  status: string;
   stock: number;
   sku: string;
   categoryId: string;
@@ -22,6 +25,7 @@ export interface ProductResponseDto {
     color: string | null;
     size: string | null;
     stock: number;
+    sku: string | null;
   }[];
   createdAt: Date;
   updatedAt: Date;

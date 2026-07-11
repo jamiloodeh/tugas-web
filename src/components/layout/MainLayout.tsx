@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Outlet, Link } from 'react-router-dom';
 import { ShoppingBag, LogIn, User, LogOut, ShoppingCart } from 'lucide-react';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -6,8 +7,12 @@ import { Button } from '../ui/Button';
 
 export default function MainLayout() {
   const { user, isAuthenticated, logout } = useAuthStore();
-  const { items } = useCartStore();
+  const { items, fetchCart } = useCartStore();
   const cartItemCount = items.reduce((total, item) => total + item.quantity, 0);
+
+  useEffect(() => {
+    fetchCart();
+  }, [fetchCart, isAuthenticated]);
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900">

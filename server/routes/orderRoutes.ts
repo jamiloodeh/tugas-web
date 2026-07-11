@@ -1,17 +1,51 @@
 import { Router } from 'express';
-import { getOrders, updateOrderStatus, createOrder } from '../controllers/orderController';
 import { authenticate } from '../middlewares/auth.middleware';
 import { authorizeRoles } from '../middlewares/role.middleware';
+import { validate } from '../middlewares/validate.middleware';
+import {
+  getOrders,
+  getCustomerOrders,
+  getOrderById,
+  updateOrderStatus,
+  cancelOrder,
+} from '../controllers/orderController';
+import {
+  updateOrderStatusSchema,
+  cancelOrderSchema,
+} from '../validators/order.validator';
 
 const router = Router();
 
-// Everyone can view their orders (handled by controller logic)
-router.get('/', authenticate, getOrders);
+// Apply auth middleware globally to all order routes
+router.use(authenticate);
 
-// Create an order (POS or Online)
-router.post('/', authenticate, createOrder);
+// 1. Get List of Orders
+// GET /api/orders (Returns orders. Customers get their own, admin gets all. Supports page, limit, status, search, date filters)
+router.get('/', getOrders);
 
-// Only staff/admin/owner can update order status
-router.patch('/:id/status', authenticate, authorizeRoles('OWNER', 'ADMIN', 'STAFF'), updateOrderStatus);
+// 2. Get Customer specific history explicitly
+// GET /api/orders/customer (Retrieves only the authenticated customer's orders)
+router.get('/customer', getCustomerOrders);
+
+// 3. Get Single Order Detail
+// GET /api/orders/:id (Retrieves detailed view of order. Subject to ownership check for customers)
+router.get('/:id', getOrderById);
+
+// 4. Update Order Status
+// PATCH /api/orders/:id/status (Admin/Staff only. Changes status and registers timeline log)
+router.patch(
+  '/:id/status',
+  authorizeRoles('OWNER', 'ADMIN', 'STAFF'),
+  validate(updateOrderStatusSchema),
+  updateOrderStatus
+);
+
+// 5. Cancel Order
+// PATCH /api/orders/:id/cancel (User can cancel if un-processed. Admin can cancel any time. Restores stocks)
+router.patch(
+  '/:id/cancel',
+  validate(cancelOrderSchema),
+  cancelOrder
+);
 
 export default router;

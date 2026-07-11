@@ -48,21 +48,21 @@ export default function ProductDetailPage() {
     }
   };
 
-  const handleAddToCart = () => {
+  const handleAddToCart = async () => {
     if (!product) return;
     
-    addItem({
-      id: '', // Will be generated in store
-      productId: product.id,
-      name: product.name,
-      price: product.price,
-      quantity: 1,
-      image: product.images?.[0]?.url,
-      size: selectedSize,
-      color: selectedColor
-    });
+    // Find the correct variant based on selected size & color
+    const matchedVariant = product.variants.find(
+      (v) =>
+        (!selectedSize || v.size === selectedSize) &&
+        (!selectedColor || v.color === selectedColor)
+    );
     
-    alert('Added to cart!');
+    try {
+      await addItem(product.id, 1, matchedVariant?.id || null, product);
+    } catch (err) {
+      console.error('Failed to add item to bag:', err);
+    }
   };
 
   if (loading) {
