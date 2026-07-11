@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { getCategories, createCategory } from '../controllers/categoryController';
-import { authenticate, authorizeRoles } from '../middlewares/authMiddleware';
+import { authenticate } from '../middlewares/auth.middleware';
+import { authorizeRoles } from '../middlewares/role.middleware';
 
 const router = Router();
 

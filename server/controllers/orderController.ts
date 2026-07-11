@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { prisma } from '../config/db';
-import { AuthRequest } from '../middlewares/authMiddleware';
+import { AuthRequest } from '../interfaces/auth.interface';
 
 export const getOrders = async (req: AuthRequest, res: Response): Promise<void> => {
   try {

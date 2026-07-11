@@ -9,6 +9,8 @@ import productRoutes from './server/routes/productRoutes';
 import categoryRoutes from './server/routes/categoryRoutes';
 import orderRoutes from './server/routes/orderRoutes';
 import userRoutes from './server/routes/userRoutes';
+import { errorHandler } from './server/middlewares/error.middleware';
+import { requestLogger } from './server/middlewares/logger.middleware';
 
 async function startServer() {
   const app = express();
@@ -18,6 +20,7 @@ async function startServer() {
   app.use(cors());
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
+  app.use(requestLogger);
   // Helmet configuration for Security (disable CSP during dev so Vite HMR/styles work correctly)
   app.use(helmet({ contentSecurityPolicy: process.env.NODE_ENV === 'production' }));
 
@@ -27,6 +30,9 @@ async function startServer() {
   app.use('/api/categories', categoryRoutes);
   app.use('/api/orders', orderRoutes);
   app.use('/api/users', userRoutes);
+
+  // Global Error Handler for API
+  app.use(errorHandler);
 
   // Health Check Endpoint
   app.get('/api/health', (req, res) => {
