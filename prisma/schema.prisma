@@ -16,8 +16,8 @@ model User {
   phone     String?  @unique
   status    String   @default("ACTIVE") // ACTIVE, INACTIVE
   avatar    String?
-  dob       String?  // Date of birth: YYYY-MM-DD
-  gender    String?  // MALE, FEMALE
+  dob       String? // Date of birth: YYYY-MM-DD
+  gender    String? // MALE, FEMALE
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -26,6 +26,7 @@ model User {
   cart      Cart?
   payments  Payment[]
   shippings Shipping[]
+  Review    Review[]
 }
 
 model Address {
@@ -68,12 +69,14 @@ model Product {
   status        String           @default("ACTIVE") // ACTIVE, INACTIVE, DRAFT
   stock         Int              @default(0)
   sku           String           @unique
+  isFeatured    Boolean          @default(false)
   images        ProductImage[]
   variants      ProductVariant[]
   orderItems    OrderItem[]
   cartItems     CartItem[]
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
+  Review        Review[]
 }
 
 model ProductImage {
@@ -86,15 +89,38 @@ model ProductImage {
 }
 
 model ProductVariant {
-  id        String      @id @default(uuid())
-  productId String
-  product   Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
-  color     String?
-  size      String?
-  stock     Int         @default(0)
-  sku       String?
+  id         String      @id @default(uuid())
+  productId  String
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  color      String?
+  size       String?
+  stock      Int         @default(0)
+  sku        String?
   orderItems OrderItem[]
   cartItems  CartItem[]
+}
+
+model Review {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  rating    Int
+  comment   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Promo {
+  id        String   @id @default(uuid())
+  title     String
+  subtitle  String?
+  imageUrl  String
+  linkUrl   String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Cart {
@@ -126,7 +152,7 @@ model Order {
   user            User        @relation(fields: [userId], references: [id])
   status          String      @default("PENDING") // PENDING, PAID, PROCESSING, SHIPPED, COMPLETED, CANCELLED
   totalAmount     Float
-  paymentMethod   String      // QRIS, TRANSFER, COD
+  paymentMethod   String // QRIS, TRANSFER, COD
   paymentStatus   String      @default("UNPAID") // UNPAID, PAID, REFUNDED
   shippingAddress String?
   trackingResi    String?
@@ -135,13 +161,13 @@ model Order {
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
 
-  subtotal        Float       @default(0)
-  discountAmount  Float       @default(0)
-  shippingFee     Float       @default(0)
+  subtotal        Float           @default(0)
+  discountAmount  Float           @default(0)
+  shippingFee     Float           @default(0)
   shippingCarrier String?
-  taxAmount       Float       @default(0)
+  taxAmount       Float           @default(0)
   voucherId       String?
-  voucher         Voucher?    @relation(fields: [voucherId], references: [id])
+  voucher         Voucher?        @relation(fields: [voucherId], references: [id])
   voucherUsage    VoucherUsage?
   timeline        OrderTimeline[]
   payments        Payment[]
@@ -152,7 +178,7 @@ model OrderTimeline {
   id        String   @id @default(uuid())
   orderId   String
   order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  status    String   // PENDING, WAITING_PAYMENT, PAID, PROCESSING, PACKING, SHIPPED, DELIVERED, COMPLETED, CANCELLED, REFUND
+  status    String // PENDING, WAITING_PAYMENT, PAID, PROCESSING, PACKING, SHIPPED, DELIVERED, COMPLETED, CANCELLED, REFUND
   note      String?
   createdAt DateTime @default(now())
 }
@@ -174,7 +200,7 @@ model OrderItem {
 model Voucher {
   id          String         @id @default(uuid())
   code        String         @unique
-  type        String         // NOMINAL, PERCENT
+  type        String // NOMINAL, PERCENT
   value       Float
   minPurchase Float          @default(0)
   quota       Int            @default(0)
@@ -204,10 +230,10 @@ model Payment {
   userId         String
   user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   amount         Float
-  paymentMethod  String   // BANK_TRANSFER, QRIS, EWALLET, CASH, COD
+  paymentMethod  String // BANK_TRANSFER, QRIS, EWALLET, CASH, COD
   status         String   @default("PENDING") // PENDING, WAITING_VERIFICATION, PAID, REJECTED, REFUNDED
-  proofOfPayment String?  // Image path of the receipt
-  note           String?  // Admin verification note or user note
+  proofOfPayment String? // Image path of the receipt
+  note           String? // Admin verification note or user note
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 }
@@ -218,13 +244,13 @@ model Shipping {
   order           Order              @relation(fields: [orderId], references: [id], onDelete: Cascade)
   userId          String
   user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  courier         String             // JNE, J&T, SICEPAT, POS, ANTERAJA, NINJA, PICKUP
-  service         String             // e.g. REG, OKE, YES
+  courier         String // JNE, J&T, SICEPAT, POS, ANTERAJA, NINJA, PICKUP
+  service         String // e.g. REG, OKE, YES
   trackingNumber  String?            @unique
   status          String             @default("PENDING") // PENDING, READY_TO_SHIP, PACKED, SHIPPED, IN_TRANSIT, OUT_FOR_DELIVERY, DELIVERED, COMPLETED, RETURNED, CANCELLED
   shippingAddress String
   shippedAt       DateTime?
-  estimatedDays   String?            // Estimasi
+  estimatedDays   String? // Estimasi
   deliveredAt     DateTime?
   createdAt       DateTime           @default(now())
   updatedAt       DateTime           @updatedAt
@@ -232,12 +258,10 @@ model Shipping {
 }
 
 model ShippingTimeline {
-  id          String   @id @default(uuid())
-  shippingId  String
-  shipping    Shipping @relation(fields: [shippingId], references: [id], onDelete: Cascade)
-  status      String   // PENDING, READY_TO_SHIP, PACKED, SHIPPED, IN_TRANSIT, OUT_FOR_DELIVERY, DELIVERED, COMPLETED, RETURNED, CANCELLED
-  note        String?
-  createdAt   DateTime @default(now())
+  id         String   @id @default(uuid())
+  shippingId String
+  shipping   Shipping @relation(fields: [shippingId], references: [id], onDelete: Cascade)
+  status     String // PENDING, READY_TO_SHIP, PACKED, SHIPPED, IN_TRANSIT, OUT_FOR_DELIVERY, DELIVERED, COMPLETED, RETURNED, CANCELLED
+  note       String?
+  createdAt  DateTime @default(now())
 }
-
-

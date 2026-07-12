@@ -12,6 +12,9 @@ import profileRoutes from './server/routes/profileRoutes';
 import cartRoutes from './server/routes/cartRoutes';
 import checkoutRoutes from './server/routes/checkoutRoutes';
 import paymentRoutes from './server/routes/paymentRoutes';
+import promoRoutes from './server/routes/promoRoutes';
+import reviewRoutes from './server/routes/reviewRoutes';
+
 import { getShippingMethods, getVouchers } from './server/controllers/checkoutController';
 import { authenticate } from './server/middlewares/auth.middleware';
 import { errorHandler } from './server/middlewares/error.middleware';
@@ -61,6 +64,9 @@ export async function createExpressApp() {
   app.use('/api/cart', cartRoutes);
   app.use('/api/checkout', checkoutRoutes);
   app.use('/api/payments', paymentRoutes);
+  app.use('/api/promos', promoRoutes);
+  app.use('/api/reviews', reviewRoutes);
+
   app.get('/api/shipping', authenticate, getShippingMethods);
   app.get('/api/vouchers', authenticate, getVouchers);
 

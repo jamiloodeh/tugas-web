@@ -60,21 +60,35 @@ export function ProductCard({ product }: ProductCardProps) {
         />
         
         {/* Quick View & Add to Cart Overlay */}
-        <div className="absolute bottom-0 left-0 right-0 p-4 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out bg-gradient-to-t from-black/50 to-transparent flex gap-2">
+        <div className="absolute bottom-0 left-0 right-0 p-3 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out bg-gradient-to-t from-black/60 to-transparent flex flex-col gap-2">
+          <div className="flex gap-2">
+            <button 
+              onClick={handleAddToCart}
+              disabled={product.stock === 0}
+              className="flex-1 bg-white text-slate-900 hover:bg-slate-100 disabled:opacity-50 disabled:hover:bg-white py-2 rounded-lg text-xs font-bold transition-colors flex justify-center items-center gap-1 shadow-sm"
+            >
+              <ShoppingCart className="w-3.5 h-3.5" />
+              {product.stock === 0 ? 'Habis' : '+ Keranjang'}
+            </button>
+            <Link 
+              to={`/product/${product.slug}`}
+              className="w-8 bg-white/90 hover:bg-white text-slate-900 rounded-lg flex items-center justify-center transition-colors shadow-sm"
+              title="Quick View"
+            >
+              <Eye className="w-4 h-4" />
+            </Link>
+          </div>
           <button 
-            onClick={handleAddToCart}
+            onClick={(e) => {
+              handleAddToCart(e);
+              // In a real app we'd navigate to checkout immediately
+              window.location.href = '/checkout';
+            }}
             disabled={product.stock === 0}
-            className="flex-1 bg-white text-slate-900 hover:bg-blue-600 hover:text-white disabled:opacity-50 disabled:hover:bg-white disabled:hover:text-slate-900 py-2.5 rounded-lg text-sm font-semibold transition-colors flex justify-center items-center gap-2"
+            className="w-full bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:hover:bg-blue-600 py-2 rounded-lg text-xs font-bold transition-colors shadow-sm"
           >
-            <ShoppingCart className="w-4 h-4" />
-            {product.stock === 0 ? 'Out of Stock' : 'Add to Cart'}
+            Beli Sekarang
           </button>
-          <Link 
-            to={`/product/${product.slug}`}
-            className="w-10 bg-white/90 hover:bg-white text-slate-900 rounded-lg flex items-center justify-center transition-colors"
-          >
-            <Eye className="w-4 h-4" />
-          </Link>
         </div>
       </Link>
 

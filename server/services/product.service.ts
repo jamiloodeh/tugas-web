@@ -36,22 +36,34 @@ export class ProductService {
         where.stock = { equals: 0 };
       }
     }
+    
+    if (query.flashSale === 'true') {
+      where.discountPrice = { not: null };
+    }
+    
+    if (query.featured === 'true') {
+      where.isFeatured = true;
+    }
 
     const orderBy: Prisma.ProductOrderByWithRelationInput = {};
     if (query.sortBy) {
-      const isDesc = query.sortOrder === 'desc';
+      const isDesc = query.sortOrder !== 'asc'; // default desc for some, but let's be explicit
+      
       if (query.sortBy === 'newest') {
         orderBy.createdAt = 'desc';
       } else if (query.sortBy === 'oldest') {
         orderBy.createdAt = 'asc';
       } else if (query.sortBy === 'price') {
-        orderBy.price = isDesc ? 'desc' : 'asc';
+        orderBy.price = query.sortOrder === 'desc' ? 'desc' : 'asc';
+      } else if (query.sortBy === 'bestseller') {
+        // Since we don't have a direct bestseller metric, we could sort by stock (ascending means sold more) or just fallback to createdAt
+        orderBy.stock = 'asc';
       } else if (query.sortBy === 'name') {
-        orderBy.name = isDesc ? 'desc' : 'asc';
+        orderBy.name = query.sortOrder === 'desc' ? 'desc' : 'asc';
       } else if (query.sortBy === 'stock') {
-        orderBy.stock = isDesc ? 'desc' : 'asc';
+        orderBy.stock = query.sortOrder === 'desc' ? 'desc' : 'asc';
       } else {
-        orderBy[query.sortBy as keyof Prisma.ProductOrderByWithRelationInput] = isDesc ? 'desc' : 'asc';
+        orderBy[query.sortBy as keyof Prisma.ProductOrderByWithRelationInput] = query.sortOrder === 'desc' ? 'desc' : 'asc';
       }
     } else {
       orderBy.createdAt = 'desc';

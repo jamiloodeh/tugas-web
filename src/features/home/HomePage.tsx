@@ -44,31 +44,34 @@ export default function HomePage() {
     }
   ];
 
+  const [promos, setPromos] = useState<any[]>([]);
+  const [reviews, setReviews] = useState<any[]>([]);
+
   useEffect(() => {
     const fetchHomeData = async () => {
       try {
         setLoading(true);
-        const [catRes, prodRes] = await Promise.all([
+        const [catRes, newRes, bestRes, flashRes, featRes, promoRes, reviewRes] = await Promise.all([
           api.get('/categories'),
-          api.get('/products?limit=24') // Fetch more products to distribute
+          api.get('/products?sortBy=newest&limit=5'),
+          api.get('/products?sortBy=bestseller&limit=8'),
+          api.get('/products?flashSale=true&limit=4'),
+          api.get('/products?featured=true&limit=8'),
+          api.get('/promos'),
+          api.get('/reviews')
         ]);
 
         if (catRes.data.success) {
           setCategories(catRes.data.data.slice(0, 8)); // Max 8 categories for grid
         }
 
-        if (prodRes.data.success) {
-          const allProducts = prodRes.data.data;
-          
-          // Distribute products into sections (mock logic based on real data)
-          setNewArrivals(allProducts.slice(0, 8));
-          setFeaturedProducts(allProducts.slice(8, 16));
-          setBestSellers(allProducts.slice(4, 12));
-          
-          // Flash sale: products with discounts, or just slice
-          const withDiscount = allProducts.filter((p: any) => p.discountPrice !== null);
-          setFlashSale(withDiscount.length > 0 ? withDiscount.slice(0, 4) : allProducts.slice(0, 4));
-        }
+        if (newRes.data.success) setNewArrivals(newRes.data.data);
+        if (bestRes.data.success) setBestSellers(bestRes.data.data);
+        if (flashRes.data.success) setFlashSale(flashRes.data.data);
+        if (featRes.data.success) setFeaturedProducts(featRes.data.data);
+        if (promoRes.data.success) setPromos(promoRes.data.data);
+        if (reviewRes.data.success) setReviews(reviewRes.data.data);
+
       } catch (error) {
         console.error("Failed to fetch home data", error);
       } finally {
@@ -147,22 +150,22 @@ export default function HomePage() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center divide-x divide-slate-100">
             <div className="flex flex-col items-center justify-center px-4">
               <Award className="w-8 h-8 text-blue-600 mb-3" />
-              <h4 className="font-bold text-sm md:text-base text-slate-900">Original Product</h4>
+              <h4 className="font-bold text-sm md:text-base text-slate-900">Produk Original</h4>
               <p className="text-xs text-slate-500 mt-1 hidden md:block">100% genuine guaranteed</p>
             </div>
             <div className="flex flex-col items-center justify-center px-4">
               <Truck className="w-8 h-8 text-blue-600 mb-3" />
-              <h4 className="font-bold text-sm md:text-base text-slate-900">Fast Shipping</h4>
+              <h4 className="font-bold text-sm md:text-base text-slate-900">Pengiriman Cepat</h4>
               <p className="text-xs text-slate-500 mt-1 hidden md:block">Same day delivery</p>
             </div>
             <div className="flex flex-col items-center justify-center px-4">
               <ShieldCheck className="w-8 h-8 text-blue-600 mb-3" />
-              <h4 className="font-bold text-sm md:text-base text-slate-900">Secure Payment</h4>
+              <h4 className="font-bold text-sm md:text-base text-slate-900">Pembayaran Aman</h4>
               <p className="text-xs text-slate-500 mt-1 hidden md:block">Multiple payment options</p>
             </div>
             <div className="flex flex-col items-center justify-center px-4">
               <RefreshCw className="w-8 h-8 text-blue-600 mb-3" />
-              <h4 className="font-bold text-sm md:text-base text-slate-900">Easy Return</h4>
+              <h4 className="font-bold text-sm md:text-base text-slate-900">Garansi Pengembalian</h4>
               <p className="text-xs text-slate-500 mt-1 hidden md:block">30 days return policy</p>
             </div>
           </div>
@@ -172,7 +175,7 @@ export default function HomePage() {
       {/* 3. Category Section */}
       <section className="py-16 container mx-auto px-4 max-w-7xl">
         <div className="flex items-center justify-between mb-8">
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">Shop by Category</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900">Belanja Berdasarkan Kategori</h2>
           <Link to="/categories" className="text-sm font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1">
             View All <ChevronRight className="w-4 h-4" />
           </Link>
@@ -263,7 +266,7 @@ export default function HomePage() {
       {/* 5. New Arrival */}
       <section className="py-16 container mx-auto px-4 max-w-7xl">
         <div className="flex items-center justify-between mb-8">
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">New Arrivals</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900">Produk Terbaru</h2>
           <Link to="/shop?sort=newest" className="text-sm font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1">
             View All <ChevronRight className="w-4 h-4" />
           </Link>
@@ -284,33 +287,55 @@ export default function HomePage() {
         )}
       </section>
 
+      {/* 6. Featured Product */}
+      <section className="py-16 container mx-auto px-4 max-w-7xl">
+        <div className="flex items-center justify-between mb-8">
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900">Produk Unggulan</h2>
+          <Link to="/shop?featured=true" className="text-sm font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1">
+            View All <ChevronRight className="w-4 h-4" />
+          </Link>
+        </div>
+        
+        {loading ? (
+           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4 md:gap-6">
+             {[...Array(5)].map((_, i) => (
+               <div key={i} className="animate-pulse bg-white border border-slate-100 rounded-2xl aspect-[4/5]"></div>
+             ))}
+           </div>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4 md:gap-6">
+            {featuredProducts.slice(0, 5).map((product) => (
+              <ProductCard key={`feat-${product.id}`} product={product} />
+            ))}
+          </div>
+        )}
+      </section>
+
       {/* 9. Promo Banner */}
       <section className="py-8 container mx-auto px-4 max-w-7xl">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="relative rounded-2xl overflow-hidden aspect-[21/9] md:aspect-[16/7] group">
-            <img src="https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&q=80&w=1470" alt="Promo" className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-700" />
-            <div className="absolute inset-0 bg-gradient-to-r from-black/70 to-transparent flex items-center">
-              <div className="p-8 md:p-12 text-white max-w-sm">
-                <h3 className="text-2xl md:text-3xl font-bold mb-2">Winter Collection</h3>
-                <p className="mb-6 opacity-90">Up to 40% off on all winter wear.</p>
-                <Link to="/shop">
-                  <Button className="bg-white text-slate-900 hover:bg-slate-100 rounded-full px-6">Shop Collection</Button>
-                </Link>
+          {promos.length > 0 ? (
+            promos.slice(0, 2).map((promo, idx) => (
+              <div key={promo.id} className="relative rounded-2xl overflow-hidden aspect-[21/9] md:aspect-[16/7] group">
+                <img src={promo.imageUrl} alt={promo.title} className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-700" />
+                <div className={`absolute inset-0 flex items-center ${idx % 2 === 0 ? 'bg-gradient-to-r from-black/70 to-transparent' : 'bg-gradient-to-r from-blue-900/80 to-transparent'}`}>
+                  <div className="p-8 md:p-12 text-white max-w-sm">
+                    <h3 className="text-2xl md:text-3xl font-bold mb-2">{promo.title}</h3>
+                    {promo.subtitle && <p className="mb-6 opacity-90">{promo.subtitle}</p>}
+                    <Link to={promo.linkUrl || "/shop"}>
+                      <Button className={idx % 2 === 0 ? "bg-white text-slate-900 hover:bg-slate-100 rounded-full px-6" : "bg-blue-600 text-white hover:bg-blue-700 rounded-full px-6 border-0"}>
+                        {idx % 2 === 0 ? "Shop Collection" : "Discover"}
+                      </Button>
+                    </Link>
+                  </div>
+                </div>
               </div>
+            ))
+          ) : (
+            <div className="col-span-full py-12 text-center text-slate-400">
+              No promotions available at the moment.
             </div>
-          </div>
-          <div className="relative rounded-2xl overflow-hidden aspect-[21/9] md:aspect-[16/7] group">
-            <img src="https://images.unsplash.com/photo-1523381294911-8d3cead13475?auto=format&fit=crop&q=80&w=1470" alt="Promo" className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-700" />
-            <div className="absolute inset-0 bg-gradient-to-r from-blue-900/80 to-transparent flex items-center">
-              <div className="p-8 md:p-12 text-white max-w-sm">
-                <h3 className="text-2xl md:text-3xl font-bold mb-2">Basic Essentials</h3>
-                <p className="mb-6 opacity-90">Buy 2 Get 1 Free on basic tees.</p>
-                <Link to="/shop">
-                  <Button className="bg-blue-600 text-white hover:bg-blue-700 rounded-full px-6 border-0">Discover</Button>
-                </Link>
-              </div>
-            </div>
-          </div>
+          )}
         </div>
       </section>
 
@@ -318,7 +343,7 @@ export default function HomePage() {
       <section className="py-16 bg-white border-y border-slate-100">
         <div className="container mx-auto px-4 max-w-7xl">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold tracking-tight text-slate-900 mb-4">Best Sellers</h2>
+            <h2 className="text-3xl font-bold tracking-tight text-slate-900 mb-4">Produk Terlaris</h2>
             <p className="text-slate-500 max-w-2xl mx-auto">Discover our most popular products chosen by our customers.</p>
           </div>
           
@@ -341,14 +366,12 @@ export default function HomePage() {
       {/* 10. Brand Section */}
       <section className="py-16 container mx-auto px-4 max-w-7xl">
         <h2 className="text-center text-sm font-bold text-slate-400 uppercase tracking-widest mb-8">Trusted by Premium Brands</h2>
-        <div className="flex flex-wrap justify-center items-center gap-8 md:gap-16 opacity-50 grayscale hover:grayscale-0 transition-all duration-500">
-          {/* Mock Brand Logos using text for simplicity */}
-          <div className="text-2xl font-black tracking-tighter">NIKE</div>
-          <div className="text-2xl font-serif italic">Zara</div>
-          <div className="text-2xl font-black uppercase tracking-widest">H&M</div>
-          <div className="text-2xl font-bold uppercase tracking-wider text-red-600">Uniqlo</div>
-          <div className="text-2xl font-black uppercase tracking-tight">ADIDAS</div>
-          <div className="text-2xl font-bold italic tracking-tighter">Puma</div>
+        <div className="flex flex-wrap justify-center items-center gap-8 md:gap-16 opacity-60 hover:opacity-100 transition-all duration-500">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/2/20/Adidas_Logo.svg" alt="Adidas" className="h-8 md:h-10 object-contain grayscale hover:grayscale-0 transition-all" />
+          <img src="https://upload.wikimedia.org/wikipedia/commons/a/a6/Logo_NIKE.svg" alt="Nike" className="h-6 md:h-8 object-contain grayscale hover:grayscale-0 transition-all" />
+          <img src="https://upload.wikimedia.org/wikipedia/commons/f/fd/Zara_Logo.svg" alt="Zara" className="h-6 md:h-8 object-contain grayscale hover:grayscale-0 transition-all" />
+          <img src="https://upload.wikimedia.org/wikipedia/commons/5/53/H%26M-Logo.svg" alt="H&M" className="h-6 md:h-8 object-contain grayscale hover:grayscale-0 transition-all" />
+          <img src="https://upload.wikimedia.org/wikipedia/commons/9/92/UNIQLO_logo.svg" alt="Uniqlo" className="h-8 md:h-12 object-contain grayscale hover:grayscale-0 transition-all" />
         </div>
       </section>
 
@@ -360,32 +383,43 @@ export default function HomePage() {
             <p className="text-slate-400 max-w-2xl mx-auto">Don't just take our word for it.</p>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="bg-slate-800 rounded-2xl p-8 relative">
-                <Star className="absolute top-8 right-8 text-slate-700 w-12 h-12 opacity-20" />
-                <div className="flex items-center gap-1 mb-4 text-amber-400">
-                  <Star className="w-5 h-5 fill-current" />
-                  <Star className="w-5 h-5 fill-current" />
-                  <Star className="w-5 h-5 fill-current" />
-                  <Star className="w-5 h-5 fill-current" />
-                  <Star className="w-5 h-5 fill-current" />
-                </div>
-                <p className="text-slate-300 italic mb-6 leading-relaxed">
-                  "The quality of the clothes is simply outstanding. Fast delivery and the packaging is very premium. Highly recommend LuxeStore for anyone looking for modern fashion."
-                </p>
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-full bg-slate-700 flex items-center justify-center font-bold text-lg">
-                    {String.fromCharCode(64 + i)}
+          {loading ? (
+             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+               {[...Array(3)].map((_, i) => (
+                 <div key={i} className="animate-pulse bg-slate-800 rounded-2xl p-8 h-64"></div>
+               ))}
+             </div>
+          ) : reviews.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {reviews.map((review) => (
+                <div key={review.id} className="bg-slate-800 rounded-2xl p-8 relative">
+                  <Star className="absolute top-8 right-8 text-slate-700 w-12 h-12 opacity-20" />
+                  <div className="flex items-center gap-1 mb-4 text-amber-400">
+                    {[...Array(5)].map((_, i) => (
+                      <Star key={i} className={`w-5 h-5 ${i < review.rating ? 'fill-current' : 'text-slate-600'}`} />
+                    ))}
                   </div>
-                  <div>
-                    <h4 className="font-bold">Customer Name {i}</h4>
-                    <p className="text-xs text-slate-400">Verified Buyer</p>
+                  <p className="text-slate-300 italic mb-6 leading-relaxed line-clamp-3">
+                    "{review.comment}"
+                  </p>
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-full bg-slate-700 flex items-center justify-center overflow-hidden font-bold text-lg">
+                      {review.user?.avatar ? <img src={review.user.avatar} alt={review.user.name} className="w-full h-full object-cover" /> : review.user?.name?.charAt(0)}
+                    </div>
+                    <div>
+                      <h4 className="font-bold line-clamp-1">{review.user?.name || 'Anonymous User'}</h4>
+                      <p className="text-xs text-slate-400">Verified Buyer</p>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center text-slate-400 py-12 bg-slate-800/50 rounded-2xl border border-slate-800">
+              <Star className="w-12 h-12 mx-auto mb-4 text-slate-600" />
+              <p>No reviews yet.</p>
+            </div>
+          )}
         </div>
       </section>
 
@@ -393,8 +427,8 @@ export default function HomePage() {
       <section className="py-20 bg-blue-600 relative overflow-hidden">
         <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-white via-transparent to-transparent"></div>
         <div className="container mx-auto px-4 max-w-3xl text-center relative z-10">
-          <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-white mb-4">Subscribe to our Newsletter</h2>
-          <p className="text-blue-100 mb-8 text-lg">Get the latest updates on new arrivals, flash sales, and exclusive offers.</p>
+          <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-white mb-4">Berlangganan Newsletter</h2>
+          <p className="text-blue-100 mb-8 text-lg">Dapatkan update terbaru tentang produk terbaru, flash sale, dan penawaran eksklusif.</p>
           
           <form className="flex flex-col sm:flex-row gap-3 max-w-xl mx-auto" onSubmit={(e) => e.preventDefault()}>
             <input 

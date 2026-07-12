@@ -1,15 +1,21 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Outlet, Link, useNavigate } from 'react-router-dom';
 import { ShoppingBag, LogIn, User, LogOut, ShoppingCart, Search, Heart, Bell, Menu, X, ChevronDown } from 'lucide-react';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useCartStore } from '../../store/useCartStore';
 import { Button } from '../ui/Button';
+import api from '../../lib/axios';
 
 export default function MainLayout() {
   const { user, isAuthenticated, logout } = useAuthStore();
   const { items, fetchCart } = useCartStore();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [showSearchDropdown, setShowSearchDropdown] = useState(false);
+  const searchRef = useRef<HTMLFormElement>(null);
+  
   const navigate = useNavigate();
   
   const cartItemCount = items.reduce((total, item) => total + item.quantity, 0);
@@ -18,9 +24,44 @@ export default function MainLayout() {
     fetchCart();
   }, [fetchCart, isAuthenticated]);
 
+  useEffect(() => {
+    const delayDebounceFn = setTimeout(async () => {
+      if (searchQuery.trim().length > 2) {
+        setIsSearching(true);
+        try {
+          const res = await api.get(`/products?search=${encodeURIComponent(searchQuery)}&limit=5`);
+          if (res.data.success) {
+            setSearchResults(res.data.data);
+            setShowSearchDropdown(true);
+          }
+        } catch (error) {
+          console.error('Search error', error);
+        } finally {
+          setIsSearching(false);
+        }
+      } else {
+        setSearchResults([]);
+        setShowSearchDropdown(false);
+      }
+    }, 300);
+
+    return () => clearTimeout(delayDebounceFn);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
+        setShowSearchDropdown(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [searchRef]);
+
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
+      setShowSearchDropdown(false);
       navigate(`/shop?search=${encodeURIComponent(searchQuery)}`);
     }
   };
@@ -67,19 +108,62 @@ export default function MainLayout() {
               <Link to="/promo" className="font-medium text-rose-600 hover:text-rose-700 transition-colors py-5">Flash Sale</Link>
 
               {/* Search Bar */}
-              <form onSubmit={handleSearch} className="flex-1 max-w-xl ml-4">
+              <form ref={searchRef} onSubmit={handleSearch} className="flex-1 max-w-xl ml-4 relative">
                 <div className="relative">
                   <input 
                     type="text" 
                     placeholder="Search for products, brands and more..." 
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
+                    onFocus={() => { if (searchResults.length > 0) setShowSearchDropdown(true); }}
                     className="w-full bg-slate-100 border-transparent focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-full py-2 pl-4 pr-10 text-sm transition-all"
                   />
                   <button type="submit" className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-600">
                     <Search className="w-4 h-4" />
                   </button>
                 </div>
+
+                {/* Autocomplete Dropdown */}
+                {showSearchDropdown && (
+                  <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-lg shadow-xl border border-slate-100 overflow-hidden z-50">
+                    {isSearching ? (
+                      <div className="p-4 text-center text-sm text-slate-500">Searching...</div>
+                    ) : searchResults.length > 0 ? (
+                      <ul>
+                        {searchResults.map((product) => (
+                          <li key={product.id}>
+                            <Link 
+                              to={`/product/${product.slug}`}
+                              onClick={() => { setShowSearchDropdown(false); setSearchQuery(''); }}
+                              className="flex items-center gap-3 p-3 hover:bg-slate-50 transition-colors border-b border-slate-50 last:border-0"
+                            >
+                              <div className="w-10 h-10 bg-slate-100 rounded overflow-hidden shrink-0">
+                                {product.images?.[0] && (
+                                  <img src={product.images[0].url} alt={product.name} className="w-full h-full object-cover" />
+                                )}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium text-slate-900 truncate">{product.name}</p>
+                                <p className="text-xs text-slate-500 font-medium">Rp {(product.discountPrice || product.price).toLocaleString('id-ID')}</p>
+                              </div>
+                            </Link>
+                          </li>
+                        ))}
+                        <li>
+                          <button 
+                            type="button"
+                            onClick={handleSearch}
+                            className="w-full p-3 text-sm text-blue-600 hover:bg-blue-50 text-center font-medium transition-colors"
+                          >
+                            View all results for "{searchQuery}"
+                          </button>
+                        </li>
+                      </ul>
+                    ) : (
+                      <div className="p-4 text-center text-sm text-slate-500">No products found</div>
+                    )}
+                  </div>
+                )}
               </form>
             </div>
 
@@ -244,6 +328,13 @@ export default function MainLayout() {
                  <div className="bg-slate-800 h-10 rounded-md flex items-center justify-center text-xs font-bold text-white">COD</div>
                  <div className="bg-slate-800 h-10 rounded-md flex items-center justify-center text-xs font-bold text-white">GOPAY</div>
                  <div className="bg-slate-800 h-10 rounded-md flex items-center justify-center text-xs font-bold text-white">VISA</div>
+              </div>
+              <h4 className="text-white font-semibold text-lg mt-6 mb-4">Kurir</h4>
+              <div className="flex gap-2 flex-wrap">
+                 <div className="bg-slate-800 px-3 py-1.5 rounded-md text-xs font-bold text-white">JNE</div>
+                 <div className="bg-slate-800 px-3 py-1.5 rounded-md text-xs font-bold text-white">J&T</div>
+                 <div className="bg-slate-800 px-3 py-1.5 rounded-md text-xs font-bold text-white">SiCepat</div>
+                 <div className="bg-slate-800 px-3 py-1.5 rounded-md text-xs font-bold text-white">GoSend</div>
               </div>
             </div>
           </div>

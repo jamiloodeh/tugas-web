@@ -13,4 +13,6 @@ export interface SearchProductRequestDto {
   stock?: string;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
+  flashSale?: string;
+  featured?: string;
 }
