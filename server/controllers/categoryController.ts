@@ -6,6 +6,11 @@ export const getCategories = async (req: Request, res: Response): Promise<void> 
   try {
     const categories = await prisma.category.findMany({
       orderBy: { name: 'asc' },
+      include: {
+        _count: {
+          select: { products: true }
+        }
+      }
     });
     res.status(200).json({ success: true, data: categories });
   } catch (error) {
